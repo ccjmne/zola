@@ -340,9 +340,10 @@ impl Site {
         // Sections need to be populated first to handle the `hidden` visibility so the `populate_taxonomies`
         // call below can use it to exclude pages.
         self.populate_sections();
-        // taxonomy Tera fns are loaded in `register_early_global_fns`
-        // so we do need to populate it first.
+        // Content components can call functions backed by the render cache. Build it once with
+        // the parsed content, then rebuild it below after Markdown rendering.
         self.populate_taxonomies()?;
+        Arc::make_mut(&mut self.cache).build(&self.library, &self.taxonomies, &self.tera);
         tpls::register_early_global_fns(self);
         self.render_markdown()?;
         Arc::make_mut(&mut self.library).fill_backlinks();
